@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>3D Playground</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { overflow: hidden; }
+    canvas { display: block; }
+    #crosshair {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 4px;
+      height: 4px;
+      background: white;
+      border-radius: 50%;
+      pointer-events: none;
+      mix-blend-mode: difference;
+    }
+    #instructions {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      color: white;
+      font-family: monospace;
+      font-size: 18px;
+      text-align: center;
+      text-shadow: 0 0 4px black;
+      pointer-events: none;
+    }
+    #speed-hud {
+      position: fixed;
+      bottom: 20px;
+      left: 20px;
+      font-family: monospace;
+      font-size: 14px;
+      color: white;
+      text-shadow: 0 0 4px black;
+      pointer-events: none;
+    }
+    #speed-bar {
+      width: 120px;
+      height: 6px;
+      background: rgba(255,255,255,0.2);
+      border-radius: 3px;
+      margin-top: 4px;
+      overflow: hidden;
+    }
+    #speed-fill {
+      height: 100%;
+      background: #4f8;
+      width: 0%;
+      transition: width 0.05s, background 0.2s;
+    }
+  </style>
+</head>
+<body>
+  <div id="crosshair"></div>
+  <div id="instructions">Click to play<br>WASD + Mouse to move<br>Space to jump<br>ESC to release mouse</div>
+  <div id="speed-hud">
+    <span id="speed-text">0.0</span> u/s
+    <div id="speed-bar"><div id="speed-fill"></div></div>
+  </div>
+  <script type="module" src="./scenes/main.ts"></script>
+</body>
+</html>
