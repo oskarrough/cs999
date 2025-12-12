@@ -1,3 +1,4 @@
+import type * as THREE from 'three'
 import {config} from '../config'
 
 // Key state
@@ -31,6 +32,10 @@ let instructions: HTMLElement | null = null
 let crosshair: HTMLElement | null = null
 let editModeGetter: () => boolean = () => false
 
+// Mouse button state
+let mouseDown = false
+let mouseJustPressed = false
+
 export function initInput(
 	rendererRef: THREE.WebGLRenderer,
 	getEditMode: () => boolean
@@ -54,9 +59,11 @@ export function initInput(
 		}
 	})
 
-	// Pointer lock
+	// Pointer lock (only when not in edit mode)
 	renderer.domElement.addEventListener('click', () => {
-		renderer?.domElement.requestPointerLock()
+		if (!editModeGetter()) {
+			renderer?.domElement.requestPointerLock()
+		}
 	})
 
 	document.addEventListener('pointerlockchange', () => {
@@ -79,6 +86,26 @@ export function initInput(
 			pitch -= e.movementY * config.camera.sensitivity
 			// Clamp pitch for third-person (allow looking down more, limit looking up)
 			pitch = Math.max(-Math.PI / 3, Math.min(Math.PI / 4, pitch))
+		}
+	})
+
+	// Mouse buttons for shooting
+	document.addEventListener('mousedown', (e) => {
+		if (
+			e.button === 0 &&
+			document.pointerLockElement === renderer?.domElement &&
+			!editModeGetter()
+		) {
+			if (!mouseDown) {
+				mouseJustPressed = true
+			}
+			mouseDown = true
+		}
+	})
+
+	document.addEventListener('mouseup', (e) => {
+		if (e.button === 0) {
+			mouseDown = false
 		}
 	})
 }
@@ -117,5 +144,30 @@ export function getWishDirection(editMode: boolean): {
 
 // Check if jump key is pressed
 export function isJumpPressed(): boolean {
-	return keys[' ']
+	return keys[' '] ?? false
+}
+
+// Check if shoot was just pressed (consumes the press)
+export function consumeShootPress(): boolean {
+	if (mouseJustPressed) {
+		mouseJustPressed = false
+		return true
+	}
+	return false
+}
+
+// Check if mouse is held down (for automatic fire)
+export function isShootHeld(): boolean {
+	return mouseDown
+}
+
+// Get aim direction from camera
+export function getAimDirection(): {x: number; y: number; z: number} {
+	// Direction player is looking (from camera orientation)
+	const cosPitch = Math.cos(pitch)
+	return {
+		x: Math.sin(yaw) * cosPitch,
+		y: Math.sin(pitch),
+		z: Math.cos(yaw) * cosPitch
+	}
 }

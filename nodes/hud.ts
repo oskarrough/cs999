@@ -1,11 +1,39 @@
 import {config} from '../config'
+import {getMuted, toggleMute, uiClick} from '../sounds'
 
 let speedText: HTMLElement | null = null
 let speedFill: HTMLElement | null = null
+let muteBtn: HTMLButtonElement | null = null
+
+function updateMuteButton() {
+	if (!muteBtn) return
+	const muted = getMuted()
+	muteBtn.textContent = muted ? '🔇' : '🔊'
+	muteBtn.classList.toggle('muted', muted)
+}
 
 export function initHUD() {
 	speedText = document.getElementById('speed-text')
 	speedFill = document.getElementById('speed-fill')
+	muteBtn = document.getElementById('mute-btn') as HTMLButtonElement
+
+	// Mute button click
+	muteBtn?.addEventListener('click', () => {
+		if (getMuted()) uiClick.play() // Play before unmuting
+		toggleMute()
+		if (!getMuted()) uiClick.play() // Play after unmuting
+		updateMuteButton()
+	})
+
+	// M key to toggle mute
+	window.addEventListener('keydown', (e) => {
+		if (e.code === 'KeyM' && !e.repeat) {
+			if (getMuted()) uiClick.play()
+			toggleMute()
+			if (!getMuted()) uiClick.play()
+			updateMuteButton()
+		}
+	})
 }
 
 export function updateHUD(velocity: {x: number; y: number; z: number}) {

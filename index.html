@@ -56,14 +56,61 @@
       width: 0%;
       transition: width 0.05s, background 0.2s;
     }
+    #audio-controls {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+    }
+    #mute-btn {
+      background: rgba(0,0,0,0.5);
+      border: 1px solid rgba(255,255,255,0.3);
+      color: white;
+      font-family: monospace;
+      font-size: 18px;
+      width: 36px;
+      height: 36px;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    #mute-btn:hover {
+      background: rgba(255,255,255,0.2);
+    }
+    #mute-btn.muted {
+      color: #f44;
+    }
+    #editor-help {
+      display: none;
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      color: white;
+      font-family: monospace;
+      font-size: 13px;
+      text-align: center;
+      background: rgba(0,0,0,0.6);
+      padding: 8px 16px;
+      border-radius: 6px;
+      pointer-events: none;
+    }
   </style>
 </head>
 <body>
   <div id="crosshair"></div>
-  <div id="instructions">Click to play<br>WASD + Mouse to move<br>Space to jump<br>ESC to release mouse</div>
+  <div id="instructions">Click to play<br>WASD + Mouse to move<br>Space to jump<br>Tab for editor<br>ESC to release mouse</div>
   <div id="speed-hud">
     <span id="speed-text">0.0</span> u/s
     <div id="speed-bar"><div id="speed-fill"></div></div>
+  </div>
+  <div id="audio-controls">
+    <button id="mute-btn" title="Toggle sound (M)">🔊</button>
+  </div>
+  <div id="editor-help">
+    Click to place / select<br>
+    G translate | R rotate | S scale<br>
+    Delete to remove<br>
+    Tab to play
   </div>
   <script type="module" src="./scenes/main.ts"></script>
 </body>

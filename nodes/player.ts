@@ -165,13 +165,15 @@ export function updatePlayer(
 			wishJump = false
 		}
 
-		// Footsteps
-		if (wishLen > 0) {
+		// Footsteps - only when moving on ground and not rising (just jumped)
+		if (wishLen > 0 && newVelY <= 0.1) {
 			stepTimer += delta
 			if (stepTimer > 0.25) {
 				footstepsDirt.play()
 				stepTimer = 0
 			}
+		} else {
+			stepTimer = 0
 		}
 	} else {
 		// Air movement (strafe jumping)

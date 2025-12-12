@@ -35,25 +35,25 @@ export function removeObject(
 // Serialize current level to JSON format
 export function serializeLevel(name: string): LevelData {
 	const objects = editorObjects.map((obj) => {
-		const base: any = {
+		const base: LevelData['objects'][number] = {
 			id: obj.id,
 			type: obj.type,
-			position: [
-				obj.mesh.position.x,
-				obj.mesh.position.y,
-				obj.mesh.position.z
-			] as [number, number, number]
+			position: [obj.mesh.position.x, obj.mesh.position.y, obj.mesh.position.z]
 		}
 
 		if (obj.type === 'platform' || obj.type === 'ramp') {
-			base.scale = [obj.props.w, obj.props.h, obj.props.d]
+			base.scale = [
+				obj.props.w as number,
+				obj.props.h as number,
+				obj.props.d as number
+			]
 			base.color = `#${(obj.props.color as number).toString(16).padStart(6, '0')}`
 		}
 		if (obj.type === 'ramp') {
-			base.rotation = [obj.props.rotX, 0, obj.props.rotZ]
+			base.rotation = [obj.props.rotX as number, 0, obj.props.rotZ as number]
 		}
 		if (obj.type === 'jumppad') {
-			base.force = obj.props.force
+			base.force = obj.props.force as number
 		}
 
 		return base

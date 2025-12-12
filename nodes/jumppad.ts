@@ -2,6 +2,9 @@ import type RAPIER from '@dimforge/rapier3d-compat'
 import * as THREE from 'three'
 import {type EditorObject, editorObjects, generateId} from '../types'
 
+// Map collider handles to jump pad force values
+export const jumpPadForces = new Map<number, number>()
+
 export function createJumpPad(
 	world: RAPIER.World,
 	RAPIER: typeof import('@dimforge/rapier3d-compat'),
@@ -16,8 +19,8 @@ export function createJumpPad(
 	const body = world.createRigidBody(bodyDesc)
 	const colliderDesc = RAPIER.ColliderDesc.cylinder(0.15, 1).setSensor(true)
 	const collider = world.createCollider(colliderDesc, body)
-	// Store force in userData for collision handling
-	;(collider as any).jumpPadForce = force
+	// Store force for collision handling
+	jumpPadForces.set(collider.handle, force)
 
 	// Visual mesh - orange cylinder
 	const geometry = new THREE.CylinderGeometry(1, 1, 0.3, 16)

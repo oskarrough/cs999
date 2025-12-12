@@ -21,6 +21,7 @@ let selectedObject: EditorObject | null = null
 let selectedObjectType: 'platform' | 'ramp' | 'jumppad' | 'spawnpoint' =
 	'platform'
 let ghostMesh: THREE.Mesh | null = null
+let isTransformDragging = false
 
 // These will be set in initEditor
 let pane: Pane
@@ -49,6 +50,10 @@ export function toggleEditMode() {
 	isEditMode = !isEditMode
 	setEditMode(isEditMode)
 	pane.hidden = !isEditMode
+
+	// Toggle editor help visibility
+	const editorHelp = document.getElementById('editor-help')
+	if (editorHelp) editorHelp.style.display = isEditMode ? 'block' : 'none'
 
 	if (isEditMode) {
 		// Exit pointer lock, show cursor
@@ -153,21 +158,21 @@ function updateSelectedFolder() {
 	}
 	selectedFolder
 		.addBinding(posObj, 'x', {label: 'Pos X', step: 0.1})
-		.on('change', (ev: any) => {
+		.on('change', (ev: {value: number}) => {
 			if (!selectedObject) return
 			selectedObject.mesh.position.x = ev.value
 			syncPhysicsBody(selectedObject)
 		})
 	selectedFolder
 		.addBinding(posObj, 'y', {label: 'Pos Y', step: 0.1})
-		.on('change', (ev: any) => {
+		.on('change', (ev: {value: number}) => {
 			if (!selectedObject) return
 			selectedObject.mesh.position.y = ev.value
 			syncPhysicsBody(selectedObject)
 		})
 	selectedFolder
 		.addBinding(posObj, 'z', {label: 'Pos Z', step: 0.1})
-		.on('change', (ev: any) => {
+		.on('change', (ev: {value: number}) => {
 			if (!selectedObject) return
 			selectedObject.mesh.position.z = ev.value
 			syncPhysicsBody(selectedObject)
@@ -216,6 +221,7 @@ function onMouseMove(event: MouseEvent) {
 
 function onMouseClick(event: MouseEvent) {
 	if (!isEditMode) return
+	if (isTransformDragging) return
 
 	mouse.x = (event.clientX / window.innerWidth) * 2 - 1
 	mouse.y = -(event.clientY / window.innerHeight) * 2 + 1
@@ -283,7 +289,7 @@ function onKeyDown(event: KeyboardEvent) {
 // ========== INITIALIZATION ==========
 
 export function initEditor(gameExports: {
-	config: any
+	config: typeof import('../config').config
 	scene: THREE.Scene
 	camera: THREE.PerspectiveCamera
 	renderer: THREE.WebGLRenderer
@@ -417,6 +423,9 @@ export function initEditor(gameExports: {
 		if (selectedObject) {
 			syncPhysicsBody(selectedObject)
 		}
+	})
+	transformControls.addEventListener('dragging-changed', (event) => {
+		isTransformDragging = event.value
 	})
 	scene.add(transformControls.getHelper())
 

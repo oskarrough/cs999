@@ -15,6 +15,13 @@ Bun.serve({
 	routes: {
 		'/': index,
 
+		// Static assets
+		'/assets/*': (req) => {
+			const url = new URL(req.url)
+			const file = Bun.file(`.${url.pathname}`)
+			return new Response(file)
+		},
+
 		// List all levels
 		'/api/levels': {
 			GET: async () => {
