@@ -42,6 +42,20 @@
       text-shadow: 0 0 4px black;
       pointer-events: none;
     }
+    #player-id {
+      position: fixed;
+      top: 20px;
+      left: 20px;
+      font-family: monospace;
+      font-size: 18px;
+      font-weight: bold;
+      color: white;
+      text-shadow: 0 0 4px black;
+      background: rgba(0,0,0,0.5);
+      padding: 6px 12px;
+      border-radius: 4px;
+      pointer-events: none;
+    }
     #speed-bar {
       width: 120px;
       height: 6px;
@@ -98,6 +112,7 @@
 </head>
 <body>
   <div id="crosshair"></div>
+  <div id="player-id">Connecting...</div>
   <div id="instructions">Click to play<br>WASD + Mouse to move<br>Space to jump<br>Tab for editor<br>ESC to release mouse</div>
   <div id="speed-hud">
     <span id="speed-text">0.0</span> u/s

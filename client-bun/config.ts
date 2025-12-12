@@ -31,14 +31,8 @@ export const config = {
 		groundAccel: 20,
 		airAccel: 8,
 		friction: 6,
-		maxSpeed: 4,
-		jumpVelocity: 7,
-		jumpCutMult: 0.5,
-		gravityMult: 1.4,
-		// Bhop settings
-		bhopSpeedBoost: 0.25, // Speed gained per successful bhop (as multiplier of maxSpeed)
-		bhopMaxSpeed: 12, // Cap for bhop speed
-		bhopWindow: 0.15 // Seconds after landing where jump preserves momentum
+		maxSpeed: 6,
+		jumpVelocity: 7
 	},
 	camera: {
 		distance: 5,
@@ -63,5 +57,10 @@ export const config = {
 		lifetime: 5,
 		cooldown: 0.2,
 		bounce: false // If true, projectile bounces off surfaces instead of destroying on impact
+	},
+	network: {
+		interpolationSpeed: 15, // Higher = snappier remote player catch-up
+		reconciliationThreshold: 0.1, // Blend towards server when drift exceeds this
+		snapThreshold: 2.0 // Hard teleport to server pos when drift exceeds this
 	}
 }

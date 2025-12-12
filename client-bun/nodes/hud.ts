@@ -1,9 +1,12 @@
 import {config} from '../config'
 import {getMuted, toggleMute, uiClick} from '../sounds'
+import {getLocalPlayerIndex} from './network'
 
 let speedText: HTMLElement | null = null
 let speedFill: HTMLElement | null = null
 let muteBtn: HTMLButtonElement | null = null
+let playerIdEl: HTMLElement | null = null
+let lastPlayerIndex: number | null = null
 
 function updateMuteButton() {
 	if (!muteBtn) return
@@ -16,6 +19,7 @@ export function initHUD() {
 	speedText = document.getElementById('speed-text')
 	speedFill = document.getElementById('speed-fill')
 	muteBtn = document.getElementById('mute-btn') as HTMLButtonElement
+	playerIdEl = document.getElementById('player-id')
 
 	// Mute button click
 	muteBtn?.addEventListener('click', () => {
@@ -45,7 +49,7 @@ export function updateHUD(velocity: {x: number; y: number; z: number}) {
 	speedText.textContent = horizontalSpeed.toFixed(1)
 
 	const speedPercent = Math.min(
-		(horizontalSpeed / config.movement.bhopMaxSpeed) * 100,
+		(horizontalSpeed / (config.movement.maxSpeed * 2)) * 100,
 		100
 	)
 	speedFill.style.width = `${speedPercent}%`
@@ -57,5 +61,14 @@ export function updateHUD(velocity: {x: number; y: number; z: number}) {
 		speedFill.style.background = '#ff4'
 	} else {
 		speedFill.style.background = '#4f8'
+	}
+
+	// Update player ID display (only when it changes)
+	if (playerIdEl) {
+		const idx = getLocalPlayerIndex()
+		if (idx !== lastPlayerIndex) {
+			lastPlayerIndex = idx
+			playerIdEl.textContent = idx !== null ? `Player #${idx}` : 'Connecting...'
+		}
 	}
 }

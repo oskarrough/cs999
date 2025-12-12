@@ -340,11 +340,6 @@ export function initEditor(gameExports: {
 		max: 20,
 		step: 0.5
 	})
-	movementFolder.addBinding(config.movement, 'gravityMult', {
-		min: 1,
-		max: 5,
-		step: 0.1
-	})
 
 	// Camera folder
 	const cameraFolder = pane.addFolder({title: 'Camera'})
@@ -358,6 +353,27 @@ export function initEditor(gameExports: {
 		min: 0.0005,
 		max: 0.01,
 		step: 0.0005
+	})
+
+	// Network folder
+	const networkFolder = pane.addFolder({title: 'Network'})
+	networkFolder.addBinding(config.network, 'interpolationSpeed', {
+		min: 1,
+		max: 50,
+		step: 1,
+		label: 'Interp Speed'
+	})
+	networkFolder.addBinding(config.network, 'reconciliationThreshold', {
+		min: 0.01,
+		max: 1,
+		step: 0.01,
+		label: 'Reconcile Thresh'
+	})
+	networkFolder.addBinding(config.network, 'snapThreshold', {
+		min: 0.5,
+		max: 10,
+		step: 0.5,
+		label: 'Snap Thresh'
 	})
 
 	// Visuals folder

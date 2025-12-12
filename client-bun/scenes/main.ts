@@ -10,16 +10,30 @@ import {
 	getAimDirection,
 	initInput,
 	isShootHeld,
+	keys,
 	pitch,
 	yaw
 } from '../nodes/input'
 import {jumpPadForces} from '../nodes/jumppad'
+import {
+	connect,
+	getServerState,
+	isConnected,
+	remotePlayers,
+	sendInput,
+	setNetworkCallbacks
+} from '../nodes/network'
 import {createPlayer, updatePlayer} from '../nodes/player'
 import {
 	handleCollisionEvent,
 	spawnProjectile,
 	updateProjectiles
 } from '../nodes/projectile'
+import {
+	createRemotePlayerMesh,
+	removeRemotePlayerMesh,
+	updateAllRemotePlayers
+} from '../nodes/remotePlayers'
 import {grasslandAmbience, jumpSounds, shootSounds} from '../sounds'
 import {initEditor} from './editor'
 
@@ -100,6 +114,22 @@ initEditor({
 	setEditMode
 })
 
+// Network setup
+setNetworkCallbacks({
+	onConnected: (sessionId) => {
+		console.log('Connected as', sessionId)
+	},
+	onPlayerJoined: (id, player) => {
+		createRemotePlayerMesh(scene, id, player)
+	},
+	onPlayerLeft: (id) => {
+		removeRemotePlayerMesh(scene, id)
+	}
+})
+
+// Auto-connect to server
+connect().catch((err) => console.error('Failed to connect:', err))
+
 // Game loop
 let lastTime = performance.now()
 let shootCooldown = 0
@@ -113,6 +143,76 @@ function animate() {
 
 	// Update player
 	const {position, velocity} = updatePlayer(delta, editMode)
+
+	// Server reconciliation - smooth correction when server disagrees with client
+	if (isConnected() && !editMode) {
+		const serverState = getServerState()
+		if (serverState) {
+			const clientPos = playerBody.translation()
+			const clientVel = playerBody.linvel()
+
+			const dx = serverState.position.x - clientPos.x
+			const dy = serverState.position.y - clientPos.y
+			const dz = serverState.position.z - clientPos.z
+
+			// Use horizontal drift for threshold (Y-axis handled separately)
+			const horizontalDrift = Math.sqrt(dx * dx + dz * dz)
+			const totalDrift = Math.sqrt(dx * dx + dy * dy + dz * dz)
+
+			if (totalDrift > config.network.snapThreshold) {
+				// Snap if way too far off (teleport/respawn)
+				playerBody.setTranslation(serverState.position, true)
+				playerBody.setLinvel(serverState.velocity, true)
+			} else if (horizontalDrift > config.network.reconciliationThreshold) {
+				// Blend horizontal position towards server
+				playerBody.setTranslation(
+					{
+						x: clientPos.x + dx * 0.1,
+						y: clientPos.y, // Don't fight Y during ground transitions
+						z: clientPos.z + dz * 0.1
+					},
+					true
+				)
+				// Also blend horizontal velocity to prevent divergence
+				playerBody.setLinvel(
+					{
+						x: clientVel.x + (serverState.velocity.x - clientVel.x) * 0.1,
+						y: clientVel.y, // Keep client's Y velocity (gravity)
+						z: clientVel.z + (serverState.velocity.z - clientVel.z) * 0.1
+					},
+					true
+				)
+			}
+
+			// Only reconcile Y when both agree on grounded state AND Y drift is significant
+			const yDrift = Math.abs(dy)
+			const clientGrounded = clientVel.y > -0.1 && clientVel.y < 0.1 && clientPos.y < 1.0
+			const groundedMatch = clientGrounded === serverState.isGrounded
+			if (groundedMatch && yDrift > 0.3) {
+				// Both agree on state, blend Y gently
+				const newY = clientPos.y + dy * 0.05
+				playerBody.setTranslation(
+					{x: playerBody.translation().x, y: newY, z: playerBody.translation().z},
+					true
+				)
+			}
+		}
+	}
+
+	// Send input to server
+	if (isConnected() && !editMode) {
+		sendInput(
+			{
+				w: keys.w || keys.ArrowUp,
+				a: keys.a || keys.ArrowLeft,
+				s: keys.s || keys.ArrowDown,
+				d: keys.d || keys.ArrowRight,
+				jump: keys[' ']
+			},
+			yaw,
+			pitch
+		)
+	}
 
 	// Handle shooting
 	shootCooldown -= delta
@@ -167,6 +267,9 @@ function animate() {
 
 	// Update HUD
 	updateHUD(velocity)
+
+	// Update remote players
+	updateAllRemotePlayers(remotePlayers, delta)
 
 	renderer.render(scene, camera)
 }

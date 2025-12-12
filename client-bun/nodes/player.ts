@@ -12,15 +12,7 @@ let playerMesh: THREE.Mesh
 // Movement state
 let isGrounded = false
 let wasGrounded = false
-let wishJump = false
-let wasHoldingJump = false
 let stepTimer = 0
-let landingTimer = 0 // Time since landing, for bhop window
-let timeSinceGrounded = 0 // For coyote time
-let timeSinceJumpPressed = Infinity // For jump buffering
-
-const COYOTE_TIME = 0.1 // Can still jump this long after leaving ground
-const JUMP_BUFFER_TIME = 0.15 // Jump input remembered this long before landing
 
 export function createPlayer(
 	rapierWorld: RAPIER.World,
@@ -63,40 +55,20 @@ export function updatePlayer(
 	const vel = playerBody.linvel()
 	const pos = playerBody.translation()
 
-	// Ground check via raycast (works on all platforms)
+	// Ground check via raycast
 	const rayOrigin = {x: pos.x, y: pos.y, z: pos.z}
 	const rayDir = {x: 0, y: -1, z: 0}
 	const rayHit = world.castRay(
 		new RAPIER.Ray(rayOrigin, rayDir),
-		0.6, // max distance (player half-height + small margin)
-		true // solid
+		0.6, // player half-height + margin
+		true
 	)
 	wasGrounded = isGrounded
 	isGrounded = rayHit !== null
 
-	// Landing sound - just landed after falling
+	// Landing sound
 	if (isGrounded && !wasGrounded && vel.y < -2) {
 		landingSounds.play()
-	}
-
-	// Track time since landing for bhop window
-	if (isGrounded && !wasGrounded) {
-		landingTimer = 0
-	}
-	if (isGrounded) {
-		landingTimer += delta
-		timeSinceGrounded = 0
-	} else {
-		timeSinceGrounded += delta
-	}
-
-	// Track jump input for buffering
-	const jumpPressed = isJumpPressed()
-	const jumpJustPressed = jumpPressed && !wasHoldingJump
-	if (jumpJustPressed) {
-		timeSinceJumpPressed = 0
-	} else {
-		timeSinceJumpPressed += delta
 	}
 
 	// Get wish direction from input
@@ -107,19 +79,18 @@ export function updatePlayer(
 	let newVelZ = vel.z
 
 	if (isGrounded) {
-		const speed = Math.sqrt(vel.x * vel.x + vel.z * vel.z)
-		const inBhopWindow = landingTimer < config.movement.bhopWindow
+		// === GROUND MOVEMENT ===
 
-		// Ground movement with friction - reduced during bhop window
-		if (speed > 0 && !inBhopWindow) {
+		// Friction
+		const speed = Math.sqrt(vel.x * vel.x + vel.z * vel.z)
+		if (speed > 0) {
 			const drop = speed * config.movement.friction * delta
 			const newSpeed = Math.max(speed - drop, 0) / speed
 			newVelX *= newSpeed
 			newVelZ *= newSpeed
 		}
 
-		// Accelerate on ground - only accelerate up to maxSpeed normally
-		// bhopMaxSpeed only prevents clamping, doesn't let you accelerate past maxSpeed
+		// Quake acceleration
 		if (wishLen > 0) {
 			const currentSpeed = newVelX * wishX + newVelZ * wishZ
 			const addSpeed = config.movement.maxSpeed - currentSpeed
@@ -133,39 +104,13 @@ export function updatePlayer(
 			}
 		}
 
-		// Jump - with buffering support
-		const shouldJump =
-			jumpJustPressed || timeSinceJumpPressed < JUMP_BUFFER_TIME
-		if (shouldJump && (!wishJump || inBhopWindow)) {
-			// Bhop speed boost - add speed when jumping soon after landing
-			if (inBhopWindow && wishLen > 0) {
-				const currentSpeed = Math.sqrt(newVelX * newVelX + newVelZ * newVelZ)
-				const boostAmount =
-					config.movement.bhopSpeedBoost * config.movement.maxSpeed
-				const newSpeed = Math.min(
-					currentSpeed + boostAmount,
-					config.movement.bhopMaxSpeed
-				)
-				if (currentSpeed > 0.1) {
-					const speedMult = newSpeed / currentSpeed
-					newVelX *= speedMult
-					newVelZ *= speedMult
-				} else {
-					// If barely moving, boost in wish direction
-					newVelX += wishX * boostAmount
-					newVelZ += wishZ * boostAmount
-				}
-			}
+		// Jump - simple: grounded + space = jump (auto-bhop when holding)
+		if (isJumpPressed()) {
 			newVelY = config.movement.jumpVelocity
 			jumpSounds.play()
-			wishJump = true
-			timeSinceJumpPressed = Infinity // Consume buffered input
-		}
-		if (!jumpPressed) {
-			wishJump = false
 		}
 
-		// Footsteps - only when moving on ground and not rising (just jumped)
+		// Footsteps
 		if (wishLen > 0 && newVelY <= 0.1) {
 			stepTimer += delta
 			if (stepTimer > 0.25) {
@@ -176,7 +121,9 @@ export function updatePlayer(
 			stepTimer = 0
 		}
 	} else {
-		// Air movement (strafe jumping)
+		// === AIR MOVEMENT (strafe-jumping) ===
+
+		// Quake air acceleration - same formula, lower accel
 		if (wishLen > 0) {
 			const currentSpeed = newVelX * wishX + newVelZ * wishZ
 			const addSpeed = config.movement.maxSpeed - currentSpeed
@@ -189,44 +136,14 @@ export function updatePlayer(
 				newVelZ += wishZ * accelSpeed
 			}
 		}
-
-		// Coyote time jump - can still jump shortly after leaving ground
-		const canCoyoteJump = timeSinceGrounded < COYOTE_TIME
-		const shouldJump =
-			jumpJustPressed || timeSinceJumpPressed < JUMP_BUFFER_TIME
-		if (canCoyoteJump && shouldJump && !wishJump) {
-			newVelY = config.movement.jumpVelocity
-			jumpSounds.play()
-			wishJump = true
-			timeSinceGrounded = Infinity // Consume coyote time
-			timeSinceJumpPressed = Infinity // Consume buffered input
-		}
-
-		// Jump cut - release space while rising to cut jump short
-		if (wasHoldingJump && !jumpPressed && newVelY > 0) {
-			newVelY *= config.movement.jumpCutMult
-		}
-
-		// Extra gravity for snappier jumps
-		newVelY -= 9.81 * (config.movement.gravityMult - 1) * delta
-
-		// Reset jump queue when in air
-		if (!jumpPressed) {
-			wishJump = false
-		}
 	}
 
 	// Apply velocity
 	playerBody.setLinvel({x: newVelX, y: newVelY, z: newVelZ}, true)
 
-	// Track jump key state for next frame
-	wasHoldingJump = jumpPressed
-
 	// Sync mesh with physics
 	const newPos = playerBody.translation()
 	playerMesh.position.set(newPos.x, newPos.y, newPos.z)
-
-	// Rotate player mesh to face movement direction
 	playerMesh.rotation.y = yaw
 
 	return {
