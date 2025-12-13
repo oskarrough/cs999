@@ -28,11 +28,12 @@ export const CollisionMasks = {
 
 export const config = {
 	movement: {
-		groundAccel: 20,
-		airAccel: 8,
-		friction: 6,
-		maxSpeed: 6,
-		jumpVelocity: 7
+		groundAccel: 50,
+		airAccel: 12,
+		friction: 8,
+		maxSpeed: 10,
+		jumpVelocity: 10,
+		fixedDt: 1 / 60 // Fixed timestep for deterministic sync (60Hz)
 	},
 	camera: {
 		distance: 5,

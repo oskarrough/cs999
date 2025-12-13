@@ -24,14 +24,16 @@ export interface PlayerPhysicsState {
 
 // Physics constants - single source of truth for server
 export const PHYSICS = {
-	groundAccel: 20,
-	airAccel: 8,
-	friction: 6,
-	maxSpeed: 6,
-	jumpVelocity: 7,
+	groundAccel: 50,
+	airAccel: 12,
+	friction: 8,
+	maxSpeed: 10,
+	jumpVelocity: 10,
 	gravity: 9.81,
 	// Player dimensions (half-extents for Rapier cuboid)
 	playerHalfWidth: 0.4,
 	playerHalfHeight: 0.5,
-	playerHalfDepth: 0.4
+	playerHalfDepth: 0.4,
+	// Fixed timestep for deterministic sync (60Hz)
+	fixedDt: 1 / 60
 } as const

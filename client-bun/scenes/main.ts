@@ -141,8 +141,8 @@ function animate() {
 	const delta = (now - lastTime) / 1000
 	lastTime = now
 
-	// Update player
-	const {position, velocity} = updatePlayer(delta, editMode)
+	// Update player (includes fixed-timestep physics world stepping)
+	const {position, velocity, physicsSteps} = updatePlayer(delta, editMode, eventQueue)
 
 	// Server reconciliation - smooth correction when server disagrees with client
 	if (isConnected() && !editMode) {
@@ -241,6 +241,11 @@ function animate() {
 		}
 	}
 
+	// Handle collision events (drained after physics steps inside updatePlayer)
+	eventQueue.drainCollisionEvents((handle1, handle2, started) => {
+		handleCollisionEvent(handle1, handle2, started, world, scene)
+	})
+
 	// Check jumppad collisions (sensor intersections)
 	world.intersectionPairsWith(playerBody.collider(0), (collider) => {
 		const force = jumpPadForces.get(collider.handle)
@@ -249,14 +254,6 @@ function animate() {
 			playerBody.setLinvel({x: vel.x, y: force, z: vel.z}, true)
 			jumpSounds.play()
 		}
-	})
-
-	// Physics step with event queue
-	world.step(eventQueue)
-
-	// Handle collision events
-	eventQueue.drainCollisionEvents((handle1, handle2, started) => {
-		handleCollisionEvent(handle1, handle2, started, world, scene)
 	})
 
 	// Update projectiles (sync meshes, check lifetimes)

@@ -14,6 +14,10 @@ let isGrounded = false
 let wasGrounded = false
 let stepTimer = 0
 
+// Fixed timestep accumulator
+const FIXED_DT = config.movement.fixedDt
+let accumulator = 0
+
 export function createPlayer(
 	rapierWorld: RAPIER.World,
 	RAPIER: typeof import('@dimforge/rapier3d-compat'),
@@ -45,13 +49,8 @@ export function createPlayer(
 	return {body: playerBody, mesh: playerMesh}
 }
 
-export function updatePlayer(
-	delta: number,
-	editMode: boolean
-): {
-	position: THREE.Vector3
-	velocity: {x: number; y: number; z: number}
-} {
+// Single physics tick at fixed timestep
+function physicsStep(editMode: boolean, eventQueue: RAPIER.EventQueue | null): void {
 	const vel = playerBody.linvel()
 	const pos = playerBody.translation()
 
@@ -84,7 +83,7 @@ export function updatePlayer(
 		// Friction
 		const speed = Math.sqrt(vel.x * vel.x + vel.z * vel.z)
 		if (speed > 0) {
-			const drop = speed * config.movement.friction * delta
+			const drop = speed * config.movement.friction * FIXED_DT
 			const newSpeed = Math.max(speed - drop, 0) / speed
 			newVelX *= newSpeed
 			newVelZ *= newSpeed
@@ -96,7 +95,7 @@ export function updatePlayer(
 			const addSpeed = config.movement.maxSpeed - currentSpeed
 			if (addSpeed > 0) {
 				const accelSpeed = Math.min(
-					config.movement.groundAccel * delta * config.movement.maxSpeed,
+					config.movement.groundAccel * FIXED_DT * config.movement.maxSpeed,
 					addSpeed
 				)
 				newVelX += wishX * accelSpeed
@@ -112,7 +111,7 @@ export function updatePlayer(
 
 		// Footsteps
 		if (wishLen > 0 && newVelY <= 0.1) {
-			stepTimer += delta
+			stepTimer += FIXED_DT
 			if (stepTimer > 0.25) {
 				footstepsDirt.play()
 				stepTimer = 0
@@ -129,7 +128,7 @@ export function updatePlayer(
 			const addSpeed = config.movement.maxSpeed - currentSpeed
 			if (addSpeed > 0) {
 				const accelSpeed = Math.min(
-					config.movement.airAccel * delta * config.movement.maxSpeed,
+					config.movement.airAccel * FIXED_DT * config.movement.maxSpeed,
 					addSpeed
 				)
 				newVelX += wishX * accelSpeed
@@ -141,14 +140,47 @@ export function updatePlayer(
 	// Apply velocity
 	playerBody.setLinvel({x: newVelX, y: newVelY, z: newVelZ}, true)
 
-	// Sync mesh with physics
+	// Step physics world at fixed rate (gravity, collisions, position integration)
+	if (eventQueue) {
+		world.step(eventQueue)
+	} else {
+		world.step()
+	}
+}
+
+export function updatePlayer(
+	delta: number,
+	editMode: boolean,
+	eventQueue?: RAPIER.EventQueue
+): {
+	position: THREE.Vector3
+	velocity: {x: number; y: number; z: number}
+	physicsSteps: number
+} {
+	// Fixed timestep accumulator - run physics at consistent 60Hz
+	accumulator += delta
+
+	// Cap accumulator to prevent spiral of death (max 10 physics steps per frame)
+	if (accumulator > FIXED_DT * 10) {
+		accumulator = FIXED_DT * 10
+	}
+
+	let physicsSteps = 0
+	while (accumulator >= FIXED_DT) {
+		physicsStep(editMode, eventQueue ?? null)
+		accumulator -= FIXED_DT
+		physicsSteps++
+	}
+
+	// Sync mesh with physics (happens every frame for smooth rendering)
 	const newPos = playerBody.translation()
 	playerMesh.position.set(newPos.x, newPos.y, newPos.z)
 	playerMesh.rotation.y = yaw
 
 	return {
 		position: playerMesh.position,
-		velocity: playerBody.linvel()
+		velocity: playerBody.linvel(),
+		physicsSteps
 	}
 }
 

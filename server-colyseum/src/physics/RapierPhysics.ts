@@ -258,9 +258,12 @@ export class RapierPhysics implements PhysicsWorld {
 		}
 	}
 
-	stepPlayer(id: string, input: PlayerInput | null, delta: number): void {
+	stepPlayer(id: string, input: PlayerInput | null, _delta: number): void {
 		const player = this.players.get(id)
 		if (!player) return
+
+		// Use fixed timestep for deterministic physics (ignore variable delta)
+		const dt = PHYSICS.fixedDt
 
 		const vel = player.body.linvel()
 		const pos = player.body.translation()
@@ -303,7 +306,7 @@ export class RapierPhysics implements PhysicsWorld {
 			// Ground friction
 			const speed = Math.sqrt(vel.x * vel.x + vel.z * vel.z)
 			if (speed > 0) {
-				const drop = speed * PHYSICS.friction * delta
+				const drop = speed * PHYSICS.friction * dt
 				const newSpeed = Math.max(speed - drop, 0) / speed
 				newVelX *= newSpeed
 				newVelZ *= newSpeed
@@ -315,7 +318,7 @@ export class RapierPhysics implements PhysicsWorld {
 				const addSpeed = PHYSICS.maxSpeed - currentSpeed
 				if (addSpeed > 0) {
 					const accelSpeed = Math.min(
-						PHYSICS.groundAccel * delta * PHYSICS.maxSpeed,
+						PHYSICS.groundAccel * dt * PHYSICS.maxSpeed,
 						addSpeed
 					)
 					newVelX += wishX * accelSpeed
@@ -334,7 +337,7 @@ export class RapierPhysics implements PhysicsWorld {
 				const addSpeed = PHYSICS.maxSpeed - currentSpeed
 				if (addSpeed > 0) {
 					const accelSpeed = Math.min(
-						PHYSICS.airAccel * delta * PHYSICS.maxSpeed,
+						PHYSICS.airAccel * dt * PHYSICS.maxSpeed,
 						addSpeed
 					)
 					newVelX += wishX * accelSpeed
